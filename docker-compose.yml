@@ -1,0 +1,14 @@
+services:
+  api:
+    build: .
+    container_name: bookstore-api
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env # loads all variables from your .env file
+    volumes:
+      - db-data:/app/data # persist the database between restarts
+    restart: unless-stopped # auto-restart if the container crashes
+
+volumes:
+  db-data: # Docker manages this named volume for you

@@ -1,3 +1,4 @@
+import os
 from datetime import datetime, timedelta, timezone
 from jose import JWTError, jwt
 from passlib.context import CryptContext
@@ -8,30 +9,24 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app import models
 
-# --- Config ---
-SECRET_KEY = "change-this-to-a-long-random-string-in-production"
+# --- Read config from environment variables ---
+SECRET_KEY = os.getenv("SECRET_KEY", "fallback-dev-key-change-in-production")
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 30
+ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30"))
 
-# --- Password hashing ---
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-
-# This tells FastAPI where clients send their token (the /auth/login URL)
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
 
 def hash_password(plain_password: str) -> str:
-    """Convert 'mysecret' → '$2b$12$...' (a bcrypt hash)."""
     return pwd_context.hash(plain_password)
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    """Check if a plain password matches a stored hash."""
     return pwd_context.verify(plain_password, hashed_password)
 
 
 def create_access_token(data: dict) -> str:
-    """Create a signed JWT token containing user info + expiry time."""
     payload = data.copy()
     expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     payload.update({"exp": expire})
@@ -41,10 +36,6 @@ def create_access_token(data: dict) -> str:
 def get_current_user(
     token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)
 ) -> models.UserModel:
-    """
-    Dependency: extract the current user from a JWT token.
-    Raise 401 if the token is missing, expired, or invalid.
-    """
     credentials_error = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
