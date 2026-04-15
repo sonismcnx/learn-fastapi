@@ -2,9 +2,12 @@ import os
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, DeclarativeBase
 
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./data/bookstore.db")
+DATABASE_URL = os.getenv(
+    "DATABASE_URL", "postgresql://bookstore_user:bookstore_pass@db:5432/bookstore_db"
+)
 
-engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
+# No connect_args needed for PostgreSQL
+engine = create_engine(DATABASE_URL)
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 

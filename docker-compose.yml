@@ -1,14 +1,28 @@
 services:
+  db:
+    image: postgres:16-alpine
+    container_name: bookstore-db
+    env_file:
+      - .env
+    volumes:
+      - pg-data:/var/lib/postgresql/data # where Postgres stores its files
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bookstore_user -d bookstore_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   api:
     build: .
     container_name: bookstore-api
     ports:
       - "8000:8000"
     env_file:
-      - .env # loads all variables from your .env file
-    volumes:
-      - db-data:/app/data # persist the database between restarts
-    restart: unless-stopped # auto-restart if the container crashes
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy # wait until Postgres is ready before starting FastAPI
+    restart: unless-stopped
 
 volumes:
-  db-data: # Docker manages this named volume for you
+  pg-data: # Docker manages this named volume
